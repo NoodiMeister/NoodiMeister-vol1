@@ -97,13 +97,15 @@ Interaktiivne õppematerjal = **Muusika stuudio → Montaaž** (`/stuudio`), mit
 - Sisestus ja korrastus toimuvad peamiselt **A**-s (ka B/C kuvana).
 - Montaaž (heli/sync/stseenid) elab eraldi programmis; vt `docs/MUUSIKA-STUUDIO.md`.
 
-#### Kirjutamispiirkond: C4+ (kohustuslik A-s ja seega B/C andmetes)
+#### Kirjutamispiirkond: JO = C4, alla JO üks oktaav (C3)
 
-- Pedagoogilise sisestuse **alumine ankur on absoluutne C4** (MIDI ≥ 60).
-- Vaikimisi ghost = **C4**; oktaavi nihutus (`Shift+↑/↓`) lubab **4…6**, mitte alla 4.
-- Tähekäsk A–G valib oktavi nii, et tulemus ei jää alla C4 (nt ghost C4 + klahv `B` → **B4**, mitte B3).
+- Pedagoogilise sisestuse **JO-ankur on absoluutne C4** (MIDI 60). Vaikimisi ghost = **C4**.
+- **Alla JO** on lubatud C3…B3 (MIDI 48…59): alumine V = G3 (SO), alumine VI = A3 (RA). Alla C3 ei kirjutata.
+- Oktaavi nihutus (`Shift+↑/↓`) lubab oktaveid **3…6**.
+- Tähekäsk A–G, kui viide on JO peal või üleval, ei vali nooti alla C4 (nt ghost C4 + `B` → **B4**). Kui viide on juba all, jääb täht alumisse oktaavi.
+- Alla JO: nool alla JO-noodilt või `Shift+↓`.
 - **N-režiim:** A–G on nooditähed (A→A, G→G, B→B). Klaveririba võib olla avatud hiire/MIDI jaoks, aga ASDF klaverikaart (KeyA→C) ei tohi N-režiimis tähekäske üle võtta.
-- Käemärkide (C) 7 joont JO…DI loetakse samast `notes[]` andmest; C4-põhi hoiab põhioktaavi bassi libisemast.
+- Käemärkide (C) 7 joont JO…DI loetakse samast `notes[]` andmest ja voldivad alumise oktaavi samale astmele. Alumine V/VI on joonestikul nähtav režiimides A ja B.
 
 ### 5.2 Režiim C (testprototüüp) – fikseeritud reeglid
 

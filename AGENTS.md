@@ -191,12 +191,14 @@ Kõik muudatused peavad hoidma kasutaja teekonnad tervena:
   - Domeen: `src/musical/scoreLoadSession.js`; orkestreerimine `noodimeister-complete.jsx`.
 
 - **Standard: pedagoogiline C4-põhi (kirjutamispiirkond)**
-  - Pedagoogilises režiimis (`vabanotatsioon` / kuvarežiimid A–C) on sisestuse **alumine ankur absoluutne C4** (MIDI ≥ 60).
-  - Vaikimisi ghost = C4; oktaavi nihutus lubab 4…6, mitte alla 4.
-  - Tähekäsk A–G ei tohi valida oktavit, mis annaks noodi alla C4 (nt C4 + `B` → B4, mitte B3).
+  - Pedagoogilises režiimis (`vabanotatsioon` / kuvarežiimid A–C) on **JO-ankur** absoluutne C4 (MIDI 60). Vaikimisi ghost = C4.
+  - **Alla JO** on lubatud üks oktaav: C3…B3 (MIDI 48…59). See katab alumise V (G3 / SO) ja alumise VI (A3 / RA). Sügavamale kui C3 nool ega oktaavinäide ei lähe.
+  - Oktaavi nihutus (`Shift+↑/↓`) lubab oktaveid **3…6**.
+  - Tähekäsk A–G, kui viide on JO peal või üleval, ei vali nooti alla C4 (nt C4 + `B` → B4). Kui viide on juba JO-st all, jääb täht alumisse oktaavi (nt A3 + `G` → G3).
+  - Alla JO pääseb **noolega alla** JO-noodilt (C4 → B3 → A3 → G3) või oktaavi võrra alla (`Shift+↓`).
   - **N-režiim:** arvutiklahvid A–G on **nooditähed** (A→pitch A, mitte klaverikaardi ASDF→C). Klaveri ASDF-kaart on lubatud figuurnotatsioonis või pedagoogikas SEL+klaveriribal; N-režiimis ei tohi see noodi asukohta röövida.
   - Unpitched Orff (vt ülal) on erand: A–G / MIDI remappivad single-line ankrule; C4-põhi ei kehti.
-  - Käemärgid (režiim C) loetakse samast `notes[]`; C4-põhi hoiab JO…DI põhioktaavi stabiilsena.
+  - Käemärgid (režiim C) loetakse samast `notes[]` ja jäävad 7 joonele JO…DI (alumine oktaav voldib samale astmele). Alumine V/VI on noodijoonestikul nähtav režiimides **A ja B**.
   - Vt `docs/PEDAGOGICAL-NOTATION-REQUIREMENTS.md` §5.1.
 
 - **Standard: pedagoogilised kuvarežiimid A/B/C**

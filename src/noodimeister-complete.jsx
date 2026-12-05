@@ -452,9 +452,16 @@ function noteToMidi(n) {
   return (n.octave + 1) * 12 + (PITCH_TO_SEMI[n.pitch] ?? 0) + (n.accidental ?? 0);
 }
 
-/** Pedagoogiline kirjutamispiirkond: alumine ankur C4 (MIDI 60); üles oktav 4–6. */
-const PEDAGOGICAL_WRITING_MIN_MIDI = 60;
-const PEDAGOGICAL_WRITING_MIN_OCTAVE = 4;
+/**
+ * Pedagoogiline kirjutamispiirkond.
+ * JO-ankur jääb C4 (MIDI 60). Alla JO lubatud on üks oktaav (C3…B3),
+ * et alumine V (G3 / SO) ja alumine VI (A3 / RA) oleksid kirjutatavad.
+ * Üles: oktav 6.
+ */
+const PEDAGOGICAL_JO_ANCHOR_MIDI = 60;
+const PEDAGOGICAL_JO_ANCHOR_OCTAVE = 4;
+const PEDAGOGICAL_WRITING_MIN_MIDI = 48;
+const PEDAGOGICAL_WRITING_MIN_OCTAVE = 3;
 const PEDAGOGICAL_WRITING_MAX_OCTAVE = 6;
 /** Ghost-eelvaade: oktaavipiirid puuduvad (0–8); noodi muutmine/sisestus kasutab pedagoogilisi piire. */
 const GHOST_OCTAVE_BOUNDS = { minOctave: 0, maxOctave: 8 };
@@ -548,17 +555,21 @@ function isPedagogicalNotationMode(mode) {
   return mode === 'vabanotatsioon';
 }
 
-function pedagogicalLetterOctaveOptions(notationMode) {
+function pedagogicalLetterOctaveOptions(notationMode, refMidi) {
   if (!isPedagogicalNotationMode(notationMode)) return {};
+  const ref = Number(refMidi);
+  // JO peal (või üleval) täht valib endiselt ülemise oktaavi (C4 + B → B4).
+  // Kui ghost/noot on juba JO-st all, tähed jäävad alumisse oktaavi (A3 + G → G3).
+  const inLowerOctave = Number.isFinite(ref) && ref < PEDAGOGICAL_JO_ANCHOR_MIDI;
   return {
-    minMidi: PEDAGOGICAL_WRITING_MIN_MIDI,
-    minOctave: PEDAGOGICAL_WRITING_MIN_OCTAVE,
+    minMidi: inLowerOctave ? PEDAGOGICAL_WRITING_MIN_MIDI : PEDAGOGICAL_JO_ANCHOR_MIDI,
+    minOctave: inLowerOctave ? PEDAGOGICAL_WRITING_MIN_OCTAVE : PEDAGOGICAL_JO_ANCHOR_OCTAVE,
     maxOctave: PEDAGOGICAL_WRITING_MAX_OCTAVE,
   };
 }
 
 /**
- * Tõsta oktavi seni, kuni MIDI ≥ minMidi (pedagoogiline C4-põhi).
+ * Tõsta oktavi seni, kuni MIDI ≥ minMidi (pedagoogiline alumine piir, C3).
  * Tagastab { ...noteFields, octave }.
  */
 function clampPitchFieldsToMinMidi(fields, minMidi = PEDAGOGICAL_WRITING_MIN_MIDI) {
@@ -607,7 +618,7 @@ function resolveOctaveForPitchLetter(targetPitch, refMidi, keySignature, notatio
     const rk = getAccidentalForPitchInKey('C', keySignature);
     reference = toNoteMidi('C', 4, notationStyle === 'FIGURENOTES' ? rk : (ghostAccidentalIsExplicit ? (ghostAccidental ?? 0) : rk));
   }
-  if (reference == null) reference = PEDAGOGICAL_WRITING_MIN_MIDI;
+  if (reference == null) reference = PEDAGOGICAL_JO_ANCHOR_MIDI;
   let bestOct = Math.max(minOctave, Math.min(maxOctave, 4));
   let bestDist = Infinity;
   let bestMidi = -1;
@@ -3780,9 +3791,9 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
       setRelativeNotationShowTraditionalClef(false);
       // New pedagogical works open in A (editing). Interactive montage lives in /stuudio.
       setPedagogicalDisplayMode(DEFAULT_PEDAGOGICAL_DISPLAY_MODE);
-      // Kirjutamispiirkond C4+: ghost ei tohi alustada bassi oktavis.
+      // Uus pedagoogiline töö avaneb JO-l (C4). Alla saab noolega (alumine V/VI).
       setGhostPitch('C');
-      setGhostOctave(PEDAGOGICAL_WRITING_MIN_OCTAVE);
+      setGhostOctave(PEDAGOGICAL_JO_ANCHOR_OCTAVE);
       setGhostAccidental(0);
       setGhostAccidentalIsExplicit(false);
       setTeacherPanelOpen(true);
@@ -9073,7 +9084,7 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
     const accResolved = isUnpitchedSingleLineInstrument
       ? 0
       : (accResolvedRaw === null || accResolvedRaw === undefined ? keyAccForPitch : accResolvedRaw);
-    // Pedagoogiline C4-põhi: ära luba sisestust alla MIDI 60 (nt B ghost C4 juures ei tohi minna B3-ks).
+    // Pedagoogiline alumine piir C3: JO-st all (alumine V/VI) on lubatud, sügavam bass mitte.
     if (isPedagogicalNotationMode(notationMode) && !isUnpitchedSingleLineInstrument) {
       oct = clampPitchFieldsToMinMidi(
         { pitch: effectivePitch, octave: oct, accidental: accResolved },
@@ -9898,7 +9909,7 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
               notationStyle,
               ghostAccidentalIsExplicit,
               ghostAccidental ?? 0,
-              pedagogicalLetterOctaveOptions(notationMode)
+              pedagogicalLetterOctaveOptions(notationMode, refM)
             );
             addNoteAtCursor(option.value, octN);
           }
@@ -11898,7 +11909,7 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
                 notationStyle,
                 ghostAccidentalIsExplicit,
                 ghostAccidental ?? 0,
-                pedagogicalLetterOctaveOptions(notationMode)
+                pedagogicalLetterOctaveOptions(notationMode, refMidiSel)
               );
             })();
           const applied = applyRhythmRewriteRef.current?.({
@@ -12411,23 +12422,24 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
             return;
           }
           const letterUp = noteLetter.toUpperCase();
+          const melodyRefMidi = ghostReferenceMidi(
+            keySignature,
+            notationStyle,
+            ghostPitch,
+            ghostOctave,
+            ghostAccidental ?? 0,
+            ghostAccidentalIsExplicit
+          );
           const octForMelody = notationStyle === 'FIGURENOTES'
             ? ghostOctave
             : resolveOctaveForPitchLetter(
               letterUp,
-              ghostReferenceMidi(
-                keySignature,
-                notationStyle,
-                ghostPitch,
-                ghostOctave,
-                ghostAccidental ?? 0,
-                ghostAccidentalIsExplicit
-              ),
+              melodyRefMidi,
               keySignature,
               notationStyle,
               ghostAccidentalIsExplicit,
               ghostAccidental ?? 0,
-              pedagogicalLetterOctaveOptions(notationMode)
+              pedagogicalLetterOctaveOptions(notationMode, melodyRefMidi)
             );
           addNoteAtCursor(letterUp, octForMelody);
           setGhostPitch(letterUp);
@@ -12863,7 +12875,7 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
                 notationStyle,
                 ghostAccidentalIsExplicit,
                 ghostAccidental ?? 0,
-                pedagogicalLetterOctaveOptions(notationMode)
+                pedagogicalLetterOctaveOptions(notationMode, refMidiSel2)
               );
             })();
           const applied = applyRhythmRewriteRef.current?.({
@@ -12982,21 +12994,22 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
         if (e.shiftKey && ['c', 'd', 'e', 'f', 'g', 'a', 'b'].includes(chordNoteLetter) && isTraditionalOrPedagogical) {
           e.preventDefault();
           const chordLetterUp = chordNoteLetter.toUpperCase();
+          const chordRefMidi = ghostReferenceMidi(
+            keySignature,
+            notationStyle,
+            ghostPitch,
+            ghostOctave,
+            ghostAccidental ?? 0,
+            ghostAccidentalIsExplicit
+          );
           const chordOct = resolveOctaveForPitchLetter(
             chordLetterUp,
-            ghostReferenceMidi(
-              keySignature,
-              notationStyle,
-              ghostPitch,
-              ghostOctave,
-              ghostAccidental ?? 0,
-              ghostAccidentalIsExplicit
-            ),
+            chordRefMidi,
             keySignature,
             notationStyle,
             ghostAccidentalIsExplicit,
             ghostAccidental ?? 0,
-            pedagogicalLetterOctaveOptions(notationMode)
+            pedagogicalLetterOctaveOptions(notationMode, chordRefMidi)
           );
           addNoteOnTopOfCursor(chordLetterUp, chordOct);
           return;
@@ -13016,23 +13029,24 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
           setGhostAccidentalIsExplicit(false);
           e.preventDefault();
           const letterUp = noteLetter.toUpperCase();
+          const melodyRefMidi = ghostReferenceMidi(
+            keySignature,
+            notationStyle,
+            ghostPitch,
+            ghostOctave,
+            ghostAccidental ?? 0,
+            ghostAccidentalIsExplicit
+          );
           const octForMelody = notationStyle === 'FIGURENOTES'
             ? ghostOctave
             : resolveOctaveForPitchLetter(
               letterUp,
-              ghostReferenceMidi(
-                keySignature,
-                notationStyle,
-                ghostPitch,
-                ghostOctave,
-                ghostAccidental ?? 0,
-                ghostAccidentalIsExplicit
-              ),
+              melodyRefMidi,
               keySignature,
               notationStyle,
               ghostAccidentalIsExplicit,
               ghostAccidental ?? 0,
-              pedagogicalLetterOctaveOptions(notationMode)
+              pedagogicalLetterOctaveOptions(notationMode, melodyRefMidi)
             );
           addNoteAtCursor(letterUp, octForMelody, undefined, {
             skipPlay: !playNoteOnInsert,
@@ -18292,7 +18306,7 @@ function NoodiMeisterCore({ icons, demoVisibility = false }) {
                                 notationStyle,
                                 ghostAccidentalIsExplicit,
                                 ghostAccidental ?? 0,
-                                pedagogicalLetterOctaveOptions(notationMode)
+                                pedagogicalLetterOctaveOptions(notationMode, refM)
                               );
                               addNoteAtCursor(opt.value, octN);
                             }
