@@ -35,6 +35,7 @@ import ComposerGoogleDriveImportPicker from '../components/composer/ComposerGoog
 import { isComposerFileName } from '../document/composerDocumentModel';
 import { mediaSecToProgress, renderMontageVideo } from '../studio/montageVideoRender';
 import MontageTimeline from '../studio/MontageTimeline';
+import MontageScorePreview from '../studio/MontageScorePreview';
 import {
   PLAYHEAD_QUANTIZE_GRIDS,
   estimateTotalBeatsFromDoc,
@@ -1057,54 +1058,49 @@ export default function MusicStudioPage() {
             <h2 className="text-xs font-bold uppercase tracking-wide text-zinc-500 mb-2">
               {tr('studio.scorePanel', 'Partituuri / tööfaili vaade')}
             </h2>
-            <div className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 relative overflow-hidden">
-              {hasScore ? (
-                <div className="p-4 space-y-2">
+            <div className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 relative overflow-hidden min-h-[220px]">
+              {hasScore && doc.score.source === 'noodimeister' && doc.score.snapshot ? (
+                <MontageScorePreview
+                  snapshot={doc.score.snapshot}
+                  displayName={doc.score.displayName || ''}
+                  sourceLabel={tr('studio.sourceNm', 'Allikas: Noodimeistri tööfail (rikas snapshot + kujundus)')}
+                  tr={tr}
+                  playhead={(
+                    <div
+                      className="absolute top-0 bottom-0 flex flex-col items-center pointer-events-none z-10"
+                      style={{ left: `${playheadPct}%`, ...playheadStyle }}
+                    >
+                      <span
+                        className={`text-lg leading-none ${
+                          cursor.motion === CURSOR_MOTION_TRIANGLE_JUMP ? 'text-orange-600' : 'text-teal-700'
+                        }`}
+                        style={cursor.motion === CURSOR_MOTION_TRIANGLE_JUMP ? { clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' } : undefined}
+                      >
+                        {cursor.emoji || '┃'}
+                      </span>
+                      <div
+                        className={`w-0.5 flex-1 ${
+                          cursor.motion === CURSOR_MOTION_TRIANGLE_JUMP ? 'bg-orange-500' : 'bg-teal-600'
+                        } ${cursor.motion === CURSOR_MOTION_ARC ? 'opacity-80' : ''}`}
+                      />
+                    </div>
+                  )}
+                />
+              ) : hasScore && doc.score.source === 'musicxml' && doc.score.musicXml ? (
+                <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2">
                   <p className="text-sm font-semibold text-zinc-800">
                     {doc.score.displayName || tr('studio.scoreLoaded', 'Partituur laetud')}
                   </p>
-                  <p className="text-xs text-zinc-600">
-                    {doc.score.source === 'noodimeister'
-                      ? tr('studio.sourceNm', 'Allikas: Noodimeistri tööfail (rikas snapshot + kujundus)')
-                      : tr('studio.sourceXml', 'Allikas: MusicXML')}
+                  <p className="text-xs text-zinc-600">{tr('studio.sourceXml', 'Allikas: MusicXML')}</p>
+                  <p className="text-[11px] text-zinc-500">
+                    MusicXML {Math.round(doc.score.musicXml.length / 1024)} KB — {tr('studio.scoreXmlPreviewSoon', 'visuaalne eelvaade tuleb järgmises faasis.')}
                   </p>
-                  {doc.score.source === 'noodimeister' && doc.score.snapshot ? (
-                    <p className="text-[11px] text-zinc-500 font-mono">
-                      notes: {Array.isArray(doc.score.snapshot.notes) ? doc.score.snapshot.notes.length : '—'}
-                      {' · '}
-                      mode: {doc.score.snapshot.notationMode || doc.score.snapshot.sourceNotationMode || '—'}
-                    </p>
-                  ) : null}
-                  {doc.score.source === 'musicxml' && doc.score.musicXml ? (
-                    <p className="text-[11px] text-zinc-500">
-                      MusicXML {Math.round(doc.score.musicXml.length / 1024)} KB — render järgmises faasis.
-                    </p>
-                  ) : null}
                 </div>
               ) : (
                 <div className="h-full flex items-center justify-center p-6 text-center text-sm text-zinc-500">
                   {tr('studio.scoreEmpty', 'Impordi MusicXML või Noodimeistri tööfail.')}
                 </div>
               )}
-              {/* Playhead overlay preview */}
-              <div
-                className="absolute top-0 bottom-0 flex flex-col items-center pointer-events-none z-10"
-                style={{ left: `${playheadPct}%`, ...playheadStyle }}
-              >
-                <span
-                  className={`text-lg leading-none ${
-                    cursor.motion === CURSOR_MOTION_TRIANGLE_JUMP ? 'text-orange-600' : 'text-teal-700'
-                  }`}
-                  style={cursor.motion === CURSOR_MOTION_TRIANGLE_JUMP ? { clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' } : undefined}
-                >
-                  {cursor.emoji || '┃'}
-                </span>
-                <div
-                  className={`w-0.5 flex-1 ${
-                    cursor.motion === CURSOR_MOTION_TRIANGLE_JUMP ? 'bg-orange-500' : 'bg-teal-600'
-                  } ${cursor.motion === CURSOR_MOTION_ARC ? 'opacity-80' : ''}`}
-                />
-              </div>
             </div>
           </section>
 

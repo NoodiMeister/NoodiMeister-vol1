@@ -95,4 +95,6 @@ Implementatsioon: `src/pages/MusicStudioPage.jsx`, mudel `src/document/musicStud
 
 **MVP (praegu):** hub, import, heli, sync, stseenid, playhead, **timeline tööfaili all**, Drive `.nms`, **sisseehitatud video render** (`src/studio/montageVideoRender.js` — MP4 kui brauser toetab, muidu WebM) + allalaadimine / Drive.
 
-**Järgmine:** score SVG render montaaži kaadris, autosync, OneDrive parity.
+**Score vaade:** imporditud `.nm` renderdatakse read-only SVG-na (`MontageScorePreview` → sama capture mis kujundaja). MusicXML visuaalne eelvaade järgmises faasis.
+
+**Järgmine:** MusicXML SVG eelvaade, autosync, OneDrive parity.
